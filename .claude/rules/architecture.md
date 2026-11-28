@@ -32,6 +32,13 @@ paths:
 - Repository はデータ取得/保存の抽象化に限定する。ビジネスロジックを持たせない
 - DI は Hilt。ViewModel には `@HiltViewModel`、依存は constructor injection
 
+### Paging(`data/remote/` の PagingSource)
+
+- PagingSource のキーは、API の**取得開始位置(オフセット。Google Books API の `startIndex`)**にする。「ページ番号 × `loadSize`」で開始位置を計算しない
+  - Paging 3 は初回だけ `loadSize` が `pageSize × 3`(既定の `initialLoadSize`)になる。ページ番号から計算すると、2ページ目の開始位置が初回の範囲と重なり、同じ項目が重複して届く。重複した id を `LazyColumn` のキーにしていると、`Key was already used` でクラッシュする(#88)
+- `nextKey` は「開始位置 + 実際に取得した件数」。取得件数が0なら `null`(終端)
+- 境界のテストの期待値は、「31件目から10件取る」のように要件の言葉で書き、実装と同じ式で作らない
+
 ## レビュー観点
 
 - ViewModel にビジネスロジックを書きすぎていないか
