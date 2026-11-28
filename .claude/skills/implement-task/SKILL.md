@@ -3,7 +3,7 @@ name: implement-task
 description: Issue 番号か文章で渡されたタスクを、着手の判定 → 計画 → 実装 → 検証 → self-review → draft PR まで、人の確認を待たずに進める。人が `/implement-task 123` や `/implement-task "やりたいこと"` と打ったときだけ動く。
 disable-model-invocation: true
 argument-hint: <Issue番号 | "やりたいこと"> [--replay <commit>]
-allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *), Bash(sh ./gradlew *), Bash(./gradlew *), Bash(sh .claude/worktrees/*), Bash(gh issue view *), Bash(gh pr view *), Bash(gh pr diff *), Bash(gh pr create *), Bash(mkdir *), Bash(grep *), Bash(date *)
+allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *), Bash(sh ./gradlew *), Bash(./gradlew *), Bash(sh .claude/worktrees/*/repo/gradlew *), Bash(gh issue view *), Bash(gh pr view *), Bash(gh pr diff *), Bash(gh pr create *), Bash(mkdir *), Bash(grep *), Bash(date *)
 ---
 
 # implement-task
@@ -82,6 +82,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *
 | Gradle の呼び方 | `sh ./gradlew <タスク>` | `sh ./gradlew -p <WT> <タスク>`(今の checkout の wrapper で worktree をビルドする) |
 | 差分の起点(`BASE`) | `origin/develop` | `<commit>` |
 | git の呼び方(Step 5 以降) | `git <サブコマンド>` | **すべて** `git -C <WT> <サブコマンド>`(status / add / commit / diff / log) |
+| git に渡す作業ファイルのパス | `.claude/worktrees/<RUN_ID>/<ファイル>` | `../<ファイル>`(`-C <WT>` で作業ディレクトリが `<RUN_ID>/repo` に移るため、作業ファイルは1つ上にある) |
 
 - 以降の手順の git コマンドは通常モードの形で書いてある。評価モードでは必ず `git -C <WT>` を付ける。付け忘れると、今の checkout(人の作業中のブランチ)を調べたり commit したりしてしまう
 - ブランチ名の `<type>` は既存の運用に合わせる: `feature/` `fix/` `chore/` `refactor/` `perf/` `test/`
@@ -120,7 +121,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *
 **Step 7 commit**
 - `git status --porcelain` で、Step 2 で控えた既存の変更が混ざっていないことを確かめる
 - ファイルを1つずつ `git add <パス>` する
-- メッセージを `.claude/worktrees/<RUN_ID>/commit-msg.txt` に書き、`git commit -F <そのファイル>` する
+- メッセージを Write で `.claude/worktrees/<RUN_ID>/commit-msg.txt` に書き、`git commit -F .claude/worktrees/<RUN_ID>/commit-msg.txt` する。評価モードでは `git -C <WT> commit -F ../commit-msg.txt`(Step 2 の表)
   - 1行目: 日本語で、何をしたか(既存の履歴に合わせ、`feat:` などの接頭辞は付けない。例: 「お気に入りの並び順を保存できるようにした」)
   - 本文: なぜそうしたか。推測で決めたことがあれば、その旨
   - 末尾に Claude Code の帰属表記(`Co-Authored-By:` の行)
@@ -128,7 +129,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *
 
 ## Step 8: self-review と最終ゲート
 
-1. `git diff <BASE>...HEAD --output=.claude/worktrees/<RUN_ID>/diff-<周>.patch` で差分を書き出す
+1. `git diff <BASE>...HEAD --output=.claude/worktrees/<RUN_ID>/diff-<周>.patch` で差分を書き出す。評価モードでは `git -C <WT> diff <BASE>...HEAD --output=../diff-<周>.patch`
 2. `harness-code-reviewer` agent を起動し、次のパスを渡す: 差分のファイル、`requirements.md`、`plan.md`、作業ディレクトリ(`WT`)、rules のディレクトリ(今の checkout 側の `.claude/rules/`)。2周目は、1周目の結果のファイルも渡す
 3. 返ってきた結果を `.claude/worktrees/<RUN_ID>/review-<周>.md` に保存し、指摘を扱う
    - 🔴(要件未達、クラッシュや誤表示、rules 違反): 直して、Step 6・7 を通し、2周目に回す

@@ -360,13 +360,24 @@ def check_destructive_local(sub, args, cwd):
         a in ("--worktree", "-W") for a in args
     )
     if sub in ("checkout", "restore") and not (sub == "restore" and staged_only):
+        base = cwd or "."
+
+        def reverts_many(path):
+            # ディレクトリを指定すると、その下にある人の作業中の変更までまとめて戻る
+            return is_broad_pathspec(path, base) or os.path.isdir(os.path.join(base, path))
+
         paths = args[args.index("--") + 1 :] if "--" in args else [a for a in args if not a.startswith("-")]
         if sub == "checkout" and "--" not in args:
             # git checkout <ブランチ> の形は通す。ファイルを戻す形(-- の後ろ、または . など)だけを見る
-            paths = [a for a in paths if is_broad_pathspec(a, cwd or ".")]
-        broad = [a for a in paths if is_broad_pathspec(a, cwd or ".")]
+            paths = [a for a in paths if reverts_many(a)]
+        broad = [a for a in paths if reverts_many(a)]
         if broad:
             raise Block(f"git {sub} {' '.join(broad)} はまとまったファイルの変更を戻すので{advice}")
+    if sub == "worktree" and args[:1] == ["remove"] and any(a in ("-f", "--force") for a in args):
+        raise Block(
+            "git worktree remove --force は worktree の中の未 commit の変更ごと消すので使えません。"
+            "worktree の片付けは人に任せてください。"
+        )
     if sub == "switch" and any(a in ("-f", "--force", "--discard-changes") for a in args):
         raise Block(f"git switch {' '.join(args)} は{advice}")
     if sub == "checkout" and any(a in ("-f", "--force") for a in args):
