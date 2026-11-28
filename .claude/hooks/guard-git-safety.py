@@ -340,6 +340,39 @@ def require_branch(cwd, action: str) -> str:
     return branch
 
 
+def check_destructive_local(sub, args, cwd):
+    """未 commit の変更を消し、取り戻せなくなるローカル操作を止める。"""
+    advice = (
+        "未 commit の変更(人の作業中の変更を含む)が消え、取り戻せなくなるので使えません。"
+        "自分の変更だけを戻したいなら、ファイルを1つずつ指定して `git restore <パス>` を使ってください。"
+    )
+    if sub == "reset" and any(a in ("--hard", "--merge", "--keep") for a in args):
+        raise Block(f"git reset {' '.join(args)} は{advice}")
+    if sub == "clean" and any(
+        a.startswith("--force") or (a.startswith("-") and not a.startswith("--") and "f" in a)
+        for a in args
+    ):
+        raise Block(f"git clean {' '.join(args)} は追跡していないファイルを消すので使えません。"
+                    "消したいファイルがあれば、人に任せてください。")
+    if sub == "stash" and args and args[0] in ("drop", "clear"):
+        raise Block(f"git stash {args[0]} は退避した変更を消すので使えません。")
+    staged_only = any(a in ("--staged", "-S") for a in args) and not any(
+        a in ("--worktree", "-W") for a in args
+    )
+    if sub in ("checkout", "restore") and not (sub == "restore" and staged_only):
+        paths = args[args.index("--") + 1 :] if "--" in args else [a for a in args if not a.startswith("-")]
+        if sub == "checkout" and "--" not in args:
+            # git checkout <ブランチ> の形は通す。ファイルを戻す形(-- の後ろ、または . など)だけを見る
+            paths = [a for a in paths if is_broad_pathspec(a, cwd or ".")]
+        broad = [a for a in paths if is_broad_pathspec(a, cwd or ".")]
+        if broad:
+            raise Block(f"git {sub} {' '.join(broad)} はまとまったファイルの変更を戻すので{advice}")
+    if sub == "switch" and any(a in ("-f", "--force", "--discard-changes") for a in args):
+        raise Block(f"git switch {' '.join(args)} は{advice}")
+    if sub == "checkout" and any(a in ("-f", "--force") for a in args):
+        raise Block(f"git checkout {' '.join(args)} は{advice}")
+
+
 def check_push(args, cwd):
     branch = require_branch(cwd, "push")
     refspecs = []
@@ -508,6 +541,7 @@ def check(command: str, cwd, depth: int = 0):
                     "作業ディレクトリを判定できないので、commit の対象を確かめられません。"
                     "cd を使わずに `git -C <パス>` の形で実行してください。"
                 )
+            check_destructive_local(sub, rest, gcwd)
             if sub == "add":
                 check_add(rest, gcwd, pending_adds)
             elif sub == "commit":

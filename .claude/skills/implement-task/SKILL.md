@@ -20,6 +20,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *
   3. 検証ゲートが、各段2回直しても通らない(`reference/verify.md`)
   4. hook が鍵らしい値で commit を止め、誤検知だと判断した(自分で回避せず、人に任せる)
   5. push が拒否された
+  6. 作業ブランチを作れない(既存の未 commit の変更が develop 側の変更と同じファイルで衝突し、`git switch` が失敗した)
 - **commit・push・draft PR の作成は、この skill の実行中に限り Claude が行う**(`.claude/rules/general.md` の例外)。PR のマージは常に人が行う
 
 ## Bash の書き方(許可の確認と hook で止まらないために)
@@ -80,9 +81,12 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *
 | 用意のしかた | `git fetch origin develop` → `git switch --no-track -c <type>/<slug> origin/develop` | `git worktree add --detach <WT> <commit>` → `git -C <WT> switch -c replay/<RUN_ID>` |
 | Gradle の呼び方 | `sh ./gradlew <タスク>` | `sh ./gradlew -p <WT> <タスク>`(今の checkout の wrapper で worktree をビルドする) |
 | 差分の起点(`BASE`) | `origin/develop` | `<commit>` |
+| git の呼び方(Step 5 以降) | `git <サブコマンド>` | **すべて** `git -C <WT> <サブコマンド>`(status / add / commit / diff / log) |
 
+- 以降の手順の git コマンドは通常モードの形で書いてある。評価モードでは必ず `git -C <WT>` を付ける。付け忘れると、今の checkout(人の作業中のブランチ)を調べたり commit したりしてしまう
 - ブランチ名の `<type>` は既存の運用に合わせる: `feature/` `fix/` `chore/` `refactor/` `perf/` `test/`
 - 作業ツリーに既存の未 commit の変更があっても止まらない。`git status --porcelain` の結果を控え、それらのファイルには触らず、commit にも含めない
+- `git switch` が既存の変更との衝突で失敗したら、止まる(止まってよい条件の6)。変更を退避・破棄して進めることはしない(人の作業を消す恐れがあるため。hook でも止まる)。最終報告に、衝突したファイルと「退避してから再実行するか、評価モードと同じく worktree で走らせるか」を書く
 - 評価モードでは、`<WT>/gradle/wrapper/gradle-wrapper.properties` と今の checkout の同じファイルの `distributionUrl` を比べる。違うときだけ、worktree の wrapper を相対パスで使う: `sh <WT>/gradlew -p <WT> <タスク>`
 - 評価モードの worktree には `local.properties` が無い。API キーは空のままビルドされる(実行時の通信だけが失敗し、ビルドと検証には影響しない)。SDK の場所は `ANDROID_HOME` で渡す(各自の `.claude/settings.local.json`)
 
@@ -131,6 +135,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *
    - 🟡(直した方がよいが壊れない): 直さずに PR 本文へ残し、人の判断に任せる
    - **最大2周**。1周目に 🔴 が無ければ2周目は回さない。2周目でも残った 🔴 は、止まらずに PR 本文に明記する
 4. `reference/verify.md` の G3〜G5 と、スクショでの自己確認を通す
+5. 4で変更したファイル(記録し直した基準画像、自己確認のために足したスクショテストとその画像、Lint やテストの修正)を、Step 7 の手順で commit する。最後に `git status --porcelain` を見て、Step 2 で控えた既存の変更のほかに、未 commit のファイルが残っていないことを確かめてから Step 9 へ進む
 
 ## Step 9: PR と最終報告
 
