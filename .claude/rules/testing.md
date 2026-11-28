@@ -26,6 +26,8 @@ paths:
 - テスト名は英語のバッククォート形式(例: `` fun `emits Success when use case succeeds`() ``)
 - 検証は正常系・異常系・境界値をカバーする
 - 外部依存はモック化するが、過剰なモックや実装依存のテスト(内部実装の呼び出し順序への依存など)は避ける
+- `Intent` や `Context` など Android の API を使うテストを Robolectric(`@RunWith(RobolectricTestRunner::class)`)で書くときは、`src/test` に置く場合も **`@Config(sdk = [33])` を付ける**。アプリの targetSdk(36)が Robolectric 4.13 の対応範囲(34 まで)を超えるため、指定しないと実行時に落ちる。スクショテストの `@Config(sdk = [33], …)` も同じ理由
+- 1クラスだけ流すときは `./gradlew :app:testDebugUnitTest --tests "com.belltree.readtrack.<クラス名>"`(`test` タスクは `--tests` を受け付けない)
 
 ## スクリーンショットテスト(Roborazzi)の運用
 

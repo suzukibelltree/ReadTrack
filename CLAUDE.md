@@ -15,8 +15,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Unit tests (all)
 ./gradlew test
 
-# Single test class
-./gradlew test --tests "com.belltree.readtrack.UpdateBookUseCaseTest"
+# Single test class (the aggregate `test` task does not accept --tests; use the variant task)
+./gradlew :app:testDebugUnitTest --tests "com.belltree.readtrack.UpdateBookUseCaseTest"
 
 # Instrumentation tests (requires connected device/emulator)
 ./gradlew connectedAndroidTest
