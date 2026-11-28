@@ -1,6 +1,8 @@
 ---
-name: testing
-description: テストの作成基準・配置規約・記法、スクリーンショットテスト(Roborazzi)の運用。ユニットテストやVRTの作成・修正時に必ず参照する。
+paths:
+  - "app/src/test/**/*.kt"
+  - "app/src/testDebug/**/*.kt"
+  - "app/src/androidTest/**/*.kt"
 ---
 
 # テスト規約
@@ -24,6 +26,8 @@ description: テストの作成基準・配置規約・記法、スクリーン�
 - テスト名は英語のバッククォート形式(例: `` fun `emits Success when use case succeeds`() ``)
 - 検証は正常系・異常系・境界値をカバーする
 - 外部依存はモック化するが、過剰なモックや実装依存のテスト(内部実装の呼び出し順序への依存など)は避ける
+- `Intent` や `Context` など Android の API を使うテストを Robolectric(`@RunWith(RobolectricTestRunner::class)`)で書くときは、`src/test` に置く場合も **`@Config(sdk = [33])` を付ける**。アプリの targetSdk(36)が Robolectric 4.13 の対応範囲(34 まで)を超えるため、指定しないと実行時に落ちる。スクショテストの `@Config(sdk = [33], …)` も同じ理由
+- 1クラスだけ流すときは `./gradlew :app:testDebugUnitTest --tests "com.belltree.readtrack.<クラス名>"`(`test` タスクは `--tests` を受け付けない)
 
 ## スクリーンショットテスト(Roborazzi)の運用
 
@@ -31,8 +35,11 @@ description: テストの作成基準・配置規約・記法、スクリーン�
 # ゴールデン画像を記録(初回・意図したUI変更後)
 ./gradlew :app:recordRoborazziDebug --tests "com.belltree.readtrack.screenshot.*"
 
-# 比較検証(CI で使用)
+# 比較検証(ローカル)
 ./gradlew :app:verifyRoborazziDebug --tests "com.belltree.readtrack.screenshot.*"
+
+# CI(android-test.yml)ではユニットテストと合わせて verify モードで実行する
+./gradlew test -Proborazzi.test.verify=true
 
 # 差分レポート生成(HTML)
 ./gradlew :app:compareRoborazziDebug
@@ -40,6 +47,9 @@ description: テストの作成基準・配置規約・記法、スクリーン�
 
 注意点:
 
+- CI で差分が出るとジョブが失敗し、比較画像が Artifact `roborazzi-diff` にアップロードされる。意図した UI 変更なら record し直したゴールデン画像を commit する
+
+- `captureRoboImage` には `roborazziOptions = screenshotRoborazziOptions` を必ず渡す(macOS で撮ったゴールデン画像と CI(Linux)の画像とのアンチエイリアスの差を許容するため。`ScreenshotTestOptions.kt` 参照)
 - `@Config(application = Application::class)` が必須(`ReadTrackApplication.onCreate()` が WorkManager を起動しようとするため)
 - テスト対象は ViewModel に依存しない stateless な `XxxScreenContent` にする
 - `thumbnail = null` にして Coil のネットワーク呼び出しを回避する
