@@ -25,7 +25,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *
 ## Bash の書き方(許可の確認と hook で止まらないために)
 
 - 1回の呼び出しで1コマンド。`&&` / `;` / パイプでつながない
-- `cd` しない。別の場所は `git -C <パス>`、`sh <worktree>/gradlew -p <worktree>` で指す
+- `cd` しない。別の場所は `git -C <パス>`、`sh ./gradlew -p <パス>` で指す。パスは絶対パスではなく、リポジトリのルートからの相対パスで書く(許可のパターンに一致させるため)
 - `$(...)`、ヒアドキュメント、`>` へのリダイレクトを使わない。commit メッセージは Write でファイルに書いて `git commit -F <ファイル>`、差分は `git diff --output=<ファイル>` で書き出す
 - シェルの変数は呼び出しをまたいで残らない。`RUN_ID` などの値は会話の中に控えて、毎回そのまま書く
 - 秘密情報のファイル(`local.properties`、keystore など)は読まない。hook と deny でも止まる
@@ -78,11 +78,12 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *
 | --- | --- | --- |
 | 作業ディレクトリ(`WT`) | 今の checkout | `.claude/worktrees/<RUN_ID>/repo` |
 | 用意のしかた | `git fetch origin develop` → `git switch --no-track -c <type>/<slug> origin/develop` | `git worktree add --detach <WT> <commit>` → `git -C <WT> switch -c replay/<RUN_ID>` |
-| Gradle の呼び方 | `sh ./gradlew <タスク>` | `sh <WT>/gradlew -p <WT> <タスク>` |
+| Gradle の呼び方 | `sh ./gradlew <タスク>` | `sh ./gradlew -p <WT> <タスク>`(今の checkout の wrapper で worktree をビルドする) |
 | 差分の起点(`BASE`) | `origin/develop` | `<commit>` |
 
 - ブランチ名の `<type>` は既存の運用に合わせる: `feature/` `fix/` `chore/` `refactor/` `perf/` `test/`
 - 作業ツリーに既存の未 commit の変更があっても止まらない。`git status --porcelain` の結果を控え、それらのファイルには触らず、commit にも含めない
+- 評価モードでは、`<WT>/gradle/wrapper/gradle-wrapper.properties` と今の checkout の同じファイルの `distributionUrl` を比べる。違うときだけ、worktree の wrapper を相対パスで使う: `sh <WT>/gradlew -p <WT> <タスク>`
 - 評価モードの worktree には `local.properties` が無い。API キーは空のままビルドされる(実行時の通信だけが失敗し、ビルドと検証には影響しない)。SDK の場所は `ANDROID_HOME` で渡す(各自の `.claude/settings.local.json`)
 
 ## Step 3: 既存実装を調べる
@@ -99,7 +100,7 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *
 - 前提と判断: 出典が「推測」の項目と、そう決めた理由
 - 参考にする既存実装
 - 変更予定のファイルと、commit の単位(1単位 = ビルドが通る意味のある塊)
-- **テストに起こす判定と境界の値**: 実装を書く前に、要件ファイルから列挙する。実装を見てから期待値を決めると、実装の誤りごとテストに写すため
+- **テストに起こす判定と境界の値**: 実装を書く前に、要件ファイルから列挙する。実装を見てから期待値を決めると、実装の誤りごとテストに写すため。期待値は要件の言葉で書く(例: 「31件目から10件取る」)。実装の式(`startIndex + loadSize` など)で書くと、テストが実装の写しになる
 - **スクショで確かめる画面**: 追加・変更する `XxxScreenContent` と、撮る状態(Loading / Success / Error など)
 - 人が目視で確かめる項目: スクショで確かめられないもの(アニメーション、実機での通知、外部 API の応答など)
 
@@ -124,8 +125,8 @@ allowed-tools: Read, Edit, Write, Glob, Grep, Agent, AskUserQuestion, Bash(git *
 ## Step 8: self-review と最終ゲート
 
 1. `git diff <BASE>...HEAD --output=.claude/worktrees/<RUN_ID>/diff-<周>.patch` で差分を書き出す
-2. `harness-code-reviewer` agent を起動し、次のパスを渡す: 差分のファイル、`requirements.md`、`plan.md`、作業ディレクトリ(`WT`)、rules のディレクトリ(今の checkout 側の `.claude/rules/`)
-3. 返ってきた指摘を扱う
+2. `harness-code-reviewer` agent を起動し、次のパスを渡す: 差分のファイル、`requirements.md`、`plan.md`、作業ディレクトリ(`WT`)、rules のディレクトリ(今の checkout 側の `.claude/rules/`)。2周目は、1周目の結果のファイルも渡す
+3. 返ってきた結果を `.claude/worktrees/<RUN_ID>/review-<周>.md` に保存し、指摘を扱う
    - 🔴(要件未達、クラッシュや誤表示、rules 違反): 直して、Step 6・7 を通し、2周目に回す
    - 🟡(直した方がよいが壊れない): 直さずに PR 本文へ残し、人の判断に任せる
    - **最大2周**。1周目に 🔴 が無ければ2周目は回さない。2周目でも残った 🔴 は、止まらずに PR 本文に明記する

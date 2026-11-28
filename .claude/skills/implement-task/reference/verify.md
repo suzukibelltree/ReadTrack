@@ -2,7 +2,7 @@
 
 `implement-task` の Step 6(単位ごと)と Step 8(最後に1回)で使う。どのコマンドで何を確かめるかは CLAUDE.md の Build & Test Commands が正本で、ここには**落ちたときの動き方**を書く。
 
-コマンドは通常モードの形(`sh ./gradlew …`)で書く。評価モードでは `sh <WT>/gradlew -p <WT> …` に読み替え、レポートのパスも `<WT>/app/build/…` に読み替える。
+コマンドは通常モードの形(`sh ./gradlew …`)で書く。評価モードでは `sh ./gradlew -p <WT> …` に読み替え(wrapper が違うときは `SKILL.md` の Step 2)、レポートのパスも `<WT>/app/build/…` に読み替える。
 
 ## 実装中の確認と、検証ゲートの違い
 
