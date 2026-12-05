@@ -19,6 +19,7 @@ Last updated: 2026-11-28
 - [設計方針](#設計方針)
 - [CI/CD](#cicd)
 - [テスト](#テスト)
+- [Claude Code ハーネス](#claude-code-ハーネス)
 - [ポイント](#ポイント)
 - [パフォーマンス改善](#パフォーマンス改善)
 - [今後の改良点](#今後の改良点)
@@ -97,6 +98,17 @@ GitHub Actionsを利用して以下を自動化しています。
 ## テスト
 
 - CIではPR作成時に`./gradlew test`でユニットテストを自動実行しています。VRT（Roborazzi）は`./gradlew :app:verifyRoborazziDebug --tests "com.belltree.readtrack.screenshot.*"`で検証できます。
+
+## Claude Code ハーネス
+
+Claude Code に、Issue 番号や一行の指示から draft PR までを人の確認なしで進めさせる仕組み(ハーネス)を `.claude/` に整備しています。
+
+- `/implement-task`: 要件の読み取り → 計画 → 実装 → 検証(ビルド・Lint・ユニットテスト・VRT) → 別の Claude による self-review → draft PR
+- 規約は `.claude/rules/` に置き、該当するファイルを触ったときに自動で読み込む
+- 取り返しのつかない git 操作や秘密情報の混入は、hook(`.claude/hooks/guard-git-safety.py`)で実行前に止める
+- 過去の PR をやり直させる評価モードで、出来を確かめながら改善している
+
+構成と設計の理由は [ハーネスの解説ページ](https://claude.ai/artifact/DfeBndnQe4SpzShvaGMsDq) にまとめています。
 
 ## ポイント
 

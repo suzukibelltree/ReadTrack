@@ -3,6 +3,7 @@ package com.belltree.readtrack.ui.mybookdetail
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.belltree.readtrack.R
 import com.belltree.readtrack.domain.model.BookData
 import com.belltree.readtrack.domain.model.ReadLog
 import com.belltree.readtrack.domain.repository.BooksRepository
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
@@ -90,7 +92,8 @@ class MyBookDetailViewModel @Inject constructor(
                 )
             )
         }
-    }.stateIn(
+    }.catch { emit(MyBookDetailUiState.Error(R.string.myBook_error_load)) }
+    .stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         MyBookDetailUiState.Loading
