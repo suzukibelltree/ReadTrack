@@ -36,7 +36,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.belltree.readtrack.R
-import com.belltree.readtrack.data.local.datastore.getValue
+import com.belltree.readtrack.data.local.datastore.getThemeColor
+import com.belltree.readtrack.domain.model.ThemeColor
 import com.belltree.readtrack.themecolor.getPrimaryColor
 import com.belltree.readtrack.ui.TopTextList
 import com.belltree.readtrack.ui.navigation.BottomBar
@@ -60,7 +61,7 @@ fun ReadTrackApp(
     val currentRoute = currentBackStackEntry?.destination?.route?.substringAfter("Route.")
     val topBarTitle = getTopBarTitle(currentRoute)
     val context = LocalContext.current
-    val themeColor by getValue(context, "theme_color").collectAsStateWithLifecycle(initialValue = "")
+    val themeColor by getThemeColor(context).collectAsStateWithLifecycle(initialValue = ThemeColor.DEFAULT)
     val primaryColor = getPrimaryColor(isSystemInDarkTheme(), themeColor)
     val topLevelRoutes = setOf(
         Route.Home.toString(),

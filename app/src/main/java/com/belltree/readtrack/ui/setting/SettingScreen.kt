@@ -22,7 +22,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,26 +35,20 @@ import androidx.navigation.NavController
 import androidx.work.WorkManager
 import com.belltree.readtrack.R
 import com.belltree.readtrack.core.notification.scheduleBookUpdateCheck
-import com.belltree.readtrack.data.local.datastore.getValue
-import com.belltree.readtrack.data.local.datastore.saveValue
+import com.belltree.readtrack.domain.model.ThemeColor
+import com.belltree.readtrack.themecolor.labelResId
 import com.belltree.readtrack.ui.components.expandToggle
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 @Composable
 fun SettingScreen(
     navController: NavController,
     viewmodel: SettingViewModel = hiltViewModel()
 ) {
-    val scope = rememberCoroutineScope()
     var showExplainDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val enableNotifications by viewmodel.enableNotification.collectAsStateWithLifecycle()
-    var selectedThemeColor by remember { mutableStateOf("") }
+    val selectedThemeColor by viewmodel.selectedThemeColor.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
-        scope.launch {
-            selectedThemeColor = getValue(context, "theme_color").first()
-        }
         viewmodel.scheduleEvent.collect { shouldEnable ->
             if (shouldEnable) {
                 scheduleBookUpdateCheck(context)
@@ -83,16 +76,6 @@ fun SettingScreen(
                     .padding(16.dp)
             )
             AnimatedVisibility(themeMenuExpand) {
-                val colorOptions = listOf(
-                    stringResource(id = R.string.setting_theme_color_red),
-                    stringResource(id = R.string.setting_theme_color_blue),
-                    stringResource(id = R.string.setting_theme_color_green)
-                )
-                val (selectedOption, onOptionSelected) = remember {
-                    mutableStateOf(
-                        selectedThemeColor
-                    )
-                }
                 Row(
                     modifier = Modifier.Companion
                         .fillMaxWidth()
@@ -100,26 +83,23 @@ fun SettingScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.Companion.CenterVertically
                 ) {
-                    colorOptions.forEach { text ->
+                    ThemeColor.entries.forEach { themeColor ->
                         Row(
                             Modifier.Companion
                                 .selectable(
-                                    selected = (text == selectedThemeColor),
-                                    onClick = {
-                                        onOptionSelected(text)
-                                        selectedThemeColor = text
-                                    },
+                                    selected = (themeColor == selectedThemeColor),
+                                    onClick = { viewmodel.selectThemeColor(themeColor) },
                                     role = Role.Companion.RadioButton
                                 )
                                 .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.Companion.CenterVertically
                         ) {
                             RadioButton(
-                                selected = (text == selectedOption),
+                                selected = (themeColor == selectedThemeColor),
                                 onClick = null
                             )
                             Text(
-                                text = text,
+                                text = stringResource(themeColor.labelResId),
                                 style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.Companion.padding(start = 16.dp)
                             )
@@ -177,14 +157,7 @@ fun SettingScreen(
         Spacer(modifier = Modifier.Companion.weight(1f))
         Button(
             onClick = {
-                scope.launch {
-                    saveValue(
-                        context = context,
-                        key = "theme_color",
-                        value = selectedThemeColor
-                    )
-                    viewmodel.applySettings()
-                }
+                viewmodel.applySettings()
                 Toast.makeText(context, R.string.setting_save_complete, Toast.LENGTH_SHORT).show()
             }
         ) {
