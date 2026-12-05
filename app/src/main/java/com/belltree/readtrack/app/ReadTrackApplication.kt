@@ -11,8 +11,6 @@ import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class ReadTrackApplication : Application(), Configuration.Provider {
-    lateinit var appContainer: AppContainer
-
     // WorkManagerInitializerを無効化した代わりに、初回 WorkManager.getInstance() 呼び出し時に
     // この設定で遅延初期化される(on-demand initialization)。
     override val workManagerConfiguration: Configuration
@@ -20,7 +18,6 @@ class ReadTrackApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        appContainer = AppDataContainer(this)
         createNotificationChannel(this)
         // WorkManagerのDB構築等をメインスレッドから逃がすためバックグラウンドで初期化する
         CoroutineScope(Dispatchers.IO).launch {
