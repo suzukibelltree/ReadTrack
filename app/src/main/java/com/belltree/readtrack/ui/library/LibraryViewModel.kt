@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.belltree.readtrack.R
 import com.belltree.readtrack.domain.usecase.GetAllBooksUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 sealed interface LibraryUiState {
@@ -27,26 +29,20 @@ sealed interface LibraryUiState {
 class LibraryViewModel @Inject constructor(
     private val getAllBooksUseCase: GetAllBooksUseCase
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow<LibraryUiState>(LibraryUiState.Loading)
-    val uiState: StateFlow<LibraryUiState> = _uiState
-
-    init {
-        loadLibraryData()
-    }
-
-    private fun loadLibraryData() {
-        viewModelScope.launch {
-            _uiState.value = try {
-                val savedBooks = getAllBooksUseCase()
-                val newBindingModel = LibraryBindingModelConverter.convertToLibraryBindingModel(
+    val uiState: StateFlow<LibraryUiState> = getAllBooksUseCase()
+        .map<_, LibraryUiState> { savedBooks ->
+            LibraryUiState.Success(
+                LibraryBindingModelConverter.convertToLibraryBindingModel(
                     savedBooks.map {
                         LibraryBindingModelConverter.convertToLibraryBookBindingModel(it)
                     }
                 )
-                LibraryUiState.Success(newBindingModel)
-            } catch (e: Exception) {
-                LibraryUiState.Error(R.string.library_error_load)
-            }
+            )
         }
-    }
+        .catch { emit(LibraryUiState.Error(R.string.library_error_load)) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            LibraryUiState.Loading
+        )
 }
