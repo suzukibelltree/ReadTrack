@@ -1,2 +1,3 @@
-- Improved screen reader (TalkBack) support
-- Minor bug fixes
+- The library list now updates right away when you add, edit, or delete a book
+- The settings screen now shows your current theme color as selected
+- Improved app stability
