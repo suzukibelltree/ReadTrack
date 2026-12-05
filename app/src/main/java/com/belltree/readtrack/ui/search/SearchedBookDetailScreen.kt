@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.belltree.readtrack.R
@@ -60,7 +60,7 @@ fun SearchedBookDetailScreen(
     bookId: String,
     navController: NavController,
 ) {
-    val bookItemState = viewmodel.bookItem.collectAsState()
+    val bookItemState = viewmodel.bookItem.collectAsStateWithLifecycle()
     val bookItem = bookItemState.value
     val isRegistered = viewmodel.isRegistered.value
     val coroutineScope = rememberCoroutineScope()

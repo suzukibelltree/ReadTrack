@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.belltree.readtrack.R
@@ -60,7 +60,7 @@ fun ReadTrackApp(
     val currentRoute = currentBackStackEntry?.destination?.route?.substringAfter("Route.")
     val topBarTitle = getTopBarTitle(currentRoute)
     val context = LocalContext.current
-    val themeColor by getValue(context, "theme_color").collectAsState(initial = "")
+    val themeColor by getValue(context, "theme_color").collectAsStateWithLifecycle(initialValue = "")
     val primaryColor = getPrimaryColor(isSystemInDarkTheme(), themeColor)
     val topLevelRoutes = setOf(
         Route.Home.toString(),

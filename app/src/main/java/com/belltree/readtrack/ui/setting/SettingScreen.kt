@@ -19,7 +19,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.work.WorkManager
 import com.belltree.readtrack.R
@@ -50,7 +50,7 @@ fun SettingScreen(
     val scope = rememberCoroutineScope()
     var showExplainDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val enableNotifications by viewmodel.enableNotification.collectAsState()
+    val enableNotifications by viewmodel.enableNotification.collectAsStateWithLifecycle()
     var selectedThemeColor by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         scope.launch {
