@@ -22,7 +22,9 @@ paths:
 ### UseCase 規約
 
 - 単一責任の原則を徹底する: 1 UseCase = 1 ユースケース。複数の関心事を持たせない
-- 呼び出しインターフェースは **`suspend operator fun invoke(...)`** に統一する(公開メソッドはこれ1つのみ)
+- 呼び出しインターフェースは **`operator fun invoke(...)`** 1つのみとする(公開メソッドはこれ1つのみ)
+  - 一度だけ値を返す・処理を行う UseCase は **`suspend operator fun invoke(...)`** にする
+  - 値の変化を流し続ける UseCase は **`operator fun invoke(...): Flow<T>`** にし、suspend にしない。Flow は collect されるまで動かないため作成に suspend は不要で、suspend にすると ViewModel のプロパティを `stateIn` で初期化できなくなる(例: `GetAllBooksUseCase`)
 - 命名は「動詞 + 対象 + UseCase」(例: `UpdateBookUseCase`、`GetHomeStaticsUseCase`)
 - 配置は `domain/usecase/`。Repository には interface(`domain/repository/`)経由でのみ依存する
 
