@@ -8,6 +8,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -76,5 +77,36 @@ class SettingViewModelTest {
         advanceUntilIdle()
 
         coVerify(exactly = 0) { settingRepository.setThemeColor(any()) }
+    }
+
+    @Test
+    fun `selection made while saving is kept`() = runTest {
+        val saveStarted = CompletableDeferred<Unit>()
+        val finishSave = CompletableDeferred<Unit>()
+        coEvery { settingRepository.setThemeColor(any()) } coAnswers {
+            saveStarted.complete(Unit)
+            finishSave.await()
+            savedThemeColor.value = firstArg()
+        }
+        val viewModel = SettingViewModel(settingRepository)
+
+        viewModel.selectedThemeColor.test {
+            skipItems(2)
+            viewModel.selectThemeColor(ThemeColor.RED)
+            assertEquals(ThemeColor.RED, awaitItem())
+
+            viewModel.applySettings()
+            saveStarted.await()
+            // 保存が終わる前に別の色を選ぶ
+            viewModel.selectThemeColor(ThemeColor.BLUE)
+            assertEquals(ThemeColor.BLUE, awaitItem())
+
+            finishSave.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(ThemeColor.RED, savedThemeColor.value)
+            expectNoEvents() // 選択は BLUE のまま
+            assertEquals(ThemeColor.BLUE, viewModel.selectedThemeColor.value)
+        }
     }
 }

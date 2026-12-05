@@ -56,8 +56,12 @@ class SettingViewModel @Inject constructor(
 
     fun applySettings() {
         viewModelScope.launch {
-            pendingThemeColor.value?.let { settingRepository.setThemeColor(it) }
-            pendingThemeColor.value = null
+            val pending = pendingThemeColor.value
+            if (pending != null) {
+                settingRepository.setThemeColor(pending)
+                // 保存中に別の色が選ばれていたら、その選択は残す
+                pendingThemeColor.compareAndSet(pending, null)
+            }
             _scheduleEvent.emit(enableNotification.value)
         }
     }
