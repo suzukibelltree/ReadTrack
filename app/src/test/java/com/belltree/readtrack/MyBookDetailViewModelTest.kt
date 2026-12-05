@@ -13,9 +13,11 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -146,4 +148,23 @@ class MyBookDetailViewModelTest {
         }
     }
 
+    /**
+     * 書籍情報のFlowが例外を投げた場合、Error状態がemitされることを確認するテスト
+     */
+    @Test
+    fun setBookId_emitsErrorWhenFlowFails() = runTest {
+        // Given
+        val bookId = "book-1"
+        coEvery { booksRepository.getBookByIdFlow(bookId) } returns flow { throw RuntimeException("db error") }
+        coEvery { readLogRepository.getAllLogsFlow() } returns flowOf(emptyList())
+
+        // When / Then
+        viewModel.uiState.test {
+            assert(awaitItem() is MyBookDetailUiState.Loading)
+
+            viewModel.setBookId(bookId)
+
+            assertEquals(MyBookDetailUiState.Error(R.string.myBook_error_load), awaitItem())
+        }
+    }
 }

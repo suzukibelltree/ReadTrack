@@ -1,9 +1,9 @@
 package com.belltree.readtrack.themecolor
 
-import androidx.compose.runtime.Composable
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import com.belltree.readtrack.R
+import com.belltree.readtrack.domain.model.ThemeColor
 import com.belltree.readtrack.ui.theme.DarkBlue
 import com.belltree.readtrack.ui.theme.DarkGreen
 import com.belltree.readtrack.ui.theme.DarkRed
@@ -13,19 +13,27 @@ import com.belltree.readtrack.ui.theme.LightRed
 
 
 // テーマカラー(アプリバー、グラフに使用)を返す関数
-@Composable
-fun getPrimaryColor(isDark: Boolean, theme: String): Color {
+fun getPrimaryColor(isDark: Boolean, theme: ThemeColor): Color {
     return if (isDark) {
         when (theme) {
-            stringResource(R.string.setting_theme_color_red) -> DarkRed
-            stringResource(R.string.setting_theme_color_green) -> DarkGreen
-            else -> DarkBlue
+            ThemeColor.RED -> DarkRed
+            ThemeColor.BLUE -> DarkBlue
+            ThemeColor.GREEN -> DarkGreen
         }
     } else {
         when (theme) {
-            stringResource(R.string.setting_theme_color_red) -> LightRed
-            stringResource(R.string.setting_theme_color_green) -> LightGreen
-            else -> LightBlue
+            ThemeColor.RED -> LightRed
+            ThemeColor.BLUE -> LightBlue
+            ThemeColor.GREEN -> LightGreen
         }
     }
 }
+
+// 設定画面に表示するテーマカラーの名前
+@get:StringRes
+val ThemeColor.labelResId: Int
+    get() = when (this) {
+        ThemeColor.RED -> R.string.setting_theme_color_red
+        ThemeColor.BLUE -> R.string.setting_theme_color_blue
+        ThemeColor.GREEN -> R.string.setting_theme_color_green
+    }

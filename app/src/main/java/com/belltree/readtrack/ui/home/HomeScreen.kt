@@ -36,7 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +58,8 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.belltree.readtrack.R
 import com.belltree.readtrack.core.convertYearMonthId
-import com.belltree.readtrack.data.local.datastore.getValue
+import com.belltree.readtrack.data.local.datastore.getThemeColor
+import com.belltree.readtrack.domain.model.ThemeColor
 import com.belltree.readtrack.domain.model.ReadLogByMonth
 import com.belltree.readtrack.themecolor.getPrimaryColor
 import com.belltree.readtrack.ui.navigation.Route
@@ -461,7 +461,7 @@ fun ReadLogGraph(
     readLogs: List<ReadLogByMonth>
 ) {
     val context = LocalContext.current
-    val themeColor by getValue(context, "theme_color").collectAsState(initial = "")
+    val themeColor by getThemeColor(context).collectAsStateWithLifecycle(initialValue = ThemeColor.DEFAULT)
     Column(
         modifier = Modifier
             .fillMaxWidth()

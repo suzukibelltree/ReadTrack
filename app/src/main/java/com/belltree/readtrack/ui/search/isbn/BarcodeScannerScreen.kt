@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.belltree.readtrack.R
 import com.belltree.readtrack.ui.navigation.Route
@@ -59,7 +59,7 @@ fun BarcodeScannerScreen(
 
     if (cameraPermissionState.status.isGranted) {
         var showDialog by remember { mutableStateOf(false) }
-        val scannedIsbn by isbnSearchViewModel.isbn.collectAsState(initial = "")
+        val scannedIsbn by isbnSearchViewModel.isbn.collectAsStateWithLifecycle()
 
 
         Box(modifier = Modifier.Companion.fillMaxSize()) {
