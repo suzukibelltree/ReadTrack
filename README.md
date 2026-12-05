@@ -5,9 +5,9 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.0.0-7F52FF?logo=kotlin&logoColor=white)
 ![minSdk](https://img.shields.io/badge/minSdk-26-brightgreen)
 
-Version: 1.0.28
+Version: 1.0.29
 
-Last updated: 2026-11-28
+Last updated: 2026-12-05
 
 ## 目次
 
