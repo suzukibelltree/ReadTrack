@@ -4,6 +4,7 @@ import com.belltree.readtrack.data.repository.BooksRemoteRepository
 import com.belltree.readtrack.domain.model.BookItem
 import com.belltree.readtrack.domain.model.VolumeInfo
 import com.belltree.readtrack.domain.repository.BooksRepository
+import com.belltree.readtrack.ui.search.SearchedBookDetailUiState
 import com.belltree.readtrack.ui.search.SearchedBookDetailViewModel
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -17,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SearchedBookDetailViewModelTest {
@@ -32,6 +34,8 @@ class SearchedBookDetailViewModelTest {
     fun setup() {
         viewModel = SearchedBookDetailViewModel(booksRepository, booksRemoteRepository)
     }
+
+    private fun successState() = viewModel.uiState.value as SearchedBookDetailUiState.Success
 
     private fun buildBookItem(
         id: String = "book-1",
@@ -62,7 +66,7 @@ class SearchedBookDetailViewModelTest {
         viewModel.loadBookById("book-1")
         advanceUntilIdle()
 
-        assertTrue(viewModel.isRegistered.value)
+        assertTrue(successState().isRegistered)
     }
 
     @Test
@@ -73,7 +77,7 @@ class SearchedBookDetailViewModelTest {
         viewModel.loadBookById("book-1")
         advanceUntilIdle()
 
-        assertFalse(viewModel.isRegistered.value)
+        assertFalse(successState().isRegistered)
     }
 
     @Test
@@ -84,7 +88,7 @@ class SearchedBookDetailViewModelTest {
         viewModel.loadBookById("book-1")
         advanceUntilIdle()
 
-        assertFalse(viewModel.isRegistered.value)
+        assertFalse(successState().isRegistered)
     }
 
     @Test
@@ -96,7 +100,48 @@ class SearchedBookDetailViewModelTest {
         viewModel.loadBookById("book-1")
         advanceUntilIdle()
 
-        assertEquals(expected, viewModel.bookItem.value)
+        assertEquals(expected, successState().bookItem)
+    }
+
+    @Test
+    fun `loadBookById emits Error when remote request fails`() = runTest {
+        coEvery { booksRemoteRepository.getBookById(any()) } throws IOException("offline")
+
+        viewModel.loadBookById("book-1")
+        advanceUntilIdle()
+
+        assertEquals(
+            SearchedBookDetailUiState.Error(R.string.bookDetail_error_load),
+            viewModel.uiState.value
+        )
+    }
+
+    @Test
+    fun `loadBookById emits Success when retried after a failure`() = runTest {
+        val expected = buildBookItem()
+        coEvery { booksRepository.getAllBookIds() } returns emptyList()
+        coEvery { booksRemoteRepository.getBookById("book-1") } throws IOException("offline") andThen expected
+
+        viewModel.loadBookById("book-1")
+        advanceUntilIdle()
+        viewModel.loadBookById("book-1")
+        advanceUntilIdle()
+
+        assertEquals(expected, successState().bookItem)
+    }
+
+    @Test
+    fun `loadBookById keeps the loaded book and refreshes isRegistered when called again offline`() = runTest {
+        val expected = buildBookItem()
+        coEvery { booksRepository.getAllBookIds() } returns emptyList() andThen listOf("book-1")
+        coEvery { booksRemoteRepository.getBookById("book-1") } returns expected andThenThrows IOException("offline")
+
+        viewModel.loadBookById("book-1")
+        advanceUntilIdle()
+        viewModel.loadBookById("book-1")
+        advanceUntilIdle()
+
+        assertEquals(SearchedBookDetailUiState.Success(expected, isRegistered = true), viewModel.uiState.value)
     }
 
     // --- addBook ---

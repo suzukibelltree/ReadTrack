@@ -41,13 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -58,6 +56,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import coil.compose.AsyncImage
 import com.belltree.readtrack.R
 import com.belltree.readtrack.domain.model.BookItem
+import com.belltree.readtrack.ui.components.MessageContent
 import com.belltree.readtrack.ui.navigation.Route
 
 /**
@@ -164,7 +163,7 @@ internal fun SearchScreenContent(
         ) { currentPhase ->
             when (currentPhase) {
                 SearchPhase.Hint -> {
-                    SearchMessageContent(
+                    MessageContent(
                         icon = Icons.Outlined.Search,
                         title = stringResource(R.string.search_hint_title),
                         message = stringResource(R.string.search_hint_message),
@@ -182,7 +181,7 @@ internal fun SearchScreenContent(
                 }
 
                 SearchPhase.Error -> {
-                    SearchMessageContent(
+                    MessageContent(
                         icon = Icons.Outlined.ErrorOutline,
                         title = stringResource(R.string.search_failed),
                         message = null,
@@ -194,7 +193,7 @@ internal fun SearchScreenContent(
                 }
 
                 SearchPhase.NoResult -> {
-                    SearchMessageContent(
+                    MessageContent(
                         icon = Icons.Outlined.SearchOff,
                         title = stringResource(R.string.search_no_result_title),
                         message = stringResource(R.string.search_no_result),
@@ -280,54 +279,6 @@ private fun SearchResultList(
 
                 else -> {}
             }
-        }
-    }
-}
-
-/**
- * 検索前のヒント・結果なし・エラーなどのメッセージ表示
- * @param icon 表示するアイコン
- * @param title タイトル
- * @param message 補足メッセージ(不要なら null)
- * @param action 下部に表示するアクション(ボタンなど)
- */
-@Composable
-private fun SearchMessageContent(
-    icon: ImageVector,
-    title: String,
-    message: String?,
-    action: (@Composable () -> Unit)? = null,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(64.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-        )
-        if (message != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
-        if (action != null) {
-            Spacer(modifier = Modifier.height(24.dp))
-            action()
         }
     }
 }
