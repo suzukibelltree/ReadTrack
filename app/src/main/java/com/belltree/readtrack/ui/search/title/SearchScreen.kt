@@ -292,7 +292,7 @@ private fun SearchResultList(
  * @param action 下部に表示するアクション(ボタンなど)
  */
 @Composable
-private fun SearchMessageContent(
+internal fun SearchMessageContent(
     icon: ImageVector,
     title: String,
     message: String?,

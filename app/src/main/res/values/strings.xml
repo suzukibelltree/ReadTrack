@@ -34,6 +34,7 @@
     <string name="bookDetail_image_not_found_description">画像が見つかりません</string>
     <string name="bookDetail_author">著者:%s</string>
     <string name="bookDetail_publishedDate">出版日:%s</string>
+    <string name="bookDetail_error_load">本の情報を読み込めませんでした</string>
     <string name="home_number_of_FinishedBooks">これまでに読了した本：%s 冊</string>
     <string name="home_greeting">%s さん、こんにちは！</string>
     <string name="home_last_updatedBook">最後に更新した本</string>

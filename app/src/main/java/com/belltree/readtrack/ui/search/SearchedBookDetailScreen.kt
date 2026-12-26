@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,6 +47,7 @@ import coil.compose.AsyncImage
 import com.belltree.readtrack.R
 import com.belltree.readtrack.ui.components.expandToggle
 import com.belltree.readtrack.ui.navigation.Route
+import com.belltree.readtrack.ui.search.title.SearchMessageContent
 import kotlinx.coroutines.launch
 
 /**
@@ -60,16 +62,15 @@ fun SearchedBookDetailScreen(
     bookId: String,
     navController: NavController,
 ) {
-    val bookItemState = viewmodel.bookItem.collectAsStateWithLifecycle()
-    val bookItem = bookItemState.value
-    val isRegistered = viewmodel.isRegistered.value
+    val uiState by viewmodel.uiState.collectAsStateWithLifecycle()
+    val state = uiState
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     var showImagePreview by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         viewmodel.loadBookById(bookId)
     }
-    if (bookItem == null) {
+    if (state is SearchedBookDetailUiState.Loading) {
         Column(
             modifier = Modifier.Companion.fillMaxSize(),
             horizontalAlignment = Alignment.Companion.CenterHorizontally,
@@ -77,7 +78,18 @@ fun SearchedBookDetailScreen(
         ) {
             CircularProgressIndicator()
         }
-    } else {
+    } else if (state is SearchedBookDetailUiState.Error) {
+        SearchMessageContent(
+            icon = Icons.Outlined.ErrorOutline,
+            title = stringResource(state.messageResId),
+            message = null,
+        ) {
+            Button(onClick = { viewmodel.loadBookById(bookId) }) {
+                Text(text = stringResource(R.string.common_retry))
+            }
+        }
+    } else if (state is SearchedBookDetailUiState.Success) {
+        val bookItem = state.bookItem
         Column(
             modifier = Modifier.Companion
                 .fillMaxSize()
@@ -224,7 +236,7 @@ fun SearchedBookDetailScreen(
                 }
                 Spacer(modifier = Modifier.Companion.weight(1f))
             }
-            if (isRegistered) {
+            if (state.isRegistered) {
                 Text(
                     text = stringResource(R.string.bookDetail_alreadyAdded),
                     style = MaterialTheme.typography.titleLarge,

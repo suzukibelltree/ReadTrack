@@ -88,19 +88,25 @@ fun BarcodeScannerScreen(
                     onConfirm = {
                         showDialog = false
                         scope.launch {
-                            val book = isbnSearchViewModel.searchBookByISBN()
-                            if (book == null) {
-                                Toast.makeText(
+                            when (val result = isbnSearchViewModel.searchBookByISBN()) {
+                                is IsbnSearchResult.Found ->
+                                    navController.navigate(Route.BookDetail(result.book.id)) {
+                                        popUpTo(Route.BarcodeScanner) {
+                                            inclusive = true
+                                        }
+                                    }
+
+                                IsbnSearchResult.NotFound -> Toast.makeText(
                                     context,
                                     R.string.barcode_scanner_nobook,
                                     Toast.LENGTH_SHORT
                                 ).show()
-                            } else {
-                                navController.navigate(Route.BookDetail(book.id)) {
-                                    popUpTo(Route.BarcodeScanner) {
-                                        inclusive = true
-                                    }
-                                }
+
+                                IsbnSearchResult.Failed -> Toast.makeText(
+                                    context,
+                                    R.string.search_failed,
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         }
                     },
