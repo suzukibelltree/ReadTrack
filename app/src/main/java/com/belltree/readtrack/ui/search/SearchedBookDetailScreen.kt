@@ -45,9 +45,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.belltree.readtrack.R
+import com.belltree.readtrack.ui.components.MessageContent
 import com.belltree.readtrack.ui.components.expandToggle
 import com.belltree.readtrack.ui.navigation.Route
-import com.belltree.readtrack.ui.search.title.SearchMessageContent
 import kotlinx.coroutines.launch
 
 /**
@@ -79,7 +79,7 @@ fun SearchedBookDetailScreen(
             CircularProgressIndicator()
         }
     } else if (state is SearchedBookDetailUiState.Error) {
-        SearchMessageContent(
+        MessageContent(
             icon = Icons.Outlined.ErrorOutline,
             title = stringResource(state.messageResId),
             message = null,
