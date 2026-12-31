@@ -33,6 +33,19 @@ jobs:
       issues: write
 
     steps:
+      # レビューが走り始めたことを PR 上で確認できるようにする。
+      # 通知の失敗でレビュー本体を止めないよう continue-on-error にする
+      - name: Notify review started
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MODEL_NAME: ${{ github.event.label.name == 'claude-review-opus' && 'Opus' || 'Sonnet' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --body "🔍 Claude Code(${MODEL_NAME})によるレビューを開始しました。[実行ログ](${RUN_URL})"
+
       # ワークスペース直下にはベースブランチ(信頼できる側)を展開する。
       # CLAUDE.md・.claude/ などの設定はここから読み込まれる
       - name: Checkout base branch
