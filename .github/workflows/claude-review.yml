@@ -34,6 +34,8 @@ jobs:
 
     steps:
       # レビューが走り始めたことを PR 上で確認できるようにする。
+      # ラベルを付け直しても開始コメントが溜まらないよう、新しいものを投稿した後に過去の開始コメントを消す。
+      # レビュー結果のコメントを消さないよう、目印(MARKER)で始まる bot のコメントだけを対象にする。
       # 通知の失敗でレビュー本体を止めないよう continue-on-error にする
       - name: Notify review started
         continue-on-error: true
@@ -42,9 +44,22 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           MODEL_NAME: ${{ github.event.label.name == 'claude-review-opus' && 'Opus' || 'Sonnet' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MARKER: "<!-- claude-review-started -->"
         run: |
-          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
-            --body "🔍 Claude Code(${MODEL_NAME})によるレビューを開始しました。[実行ログ](${RUN_URL})"
+          comment_url=$(gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --body "${MARKER}
+          🔍 Claude Code(${MODEL_NAME})によるレビューを開始しました。[実行ログ](${RUN_URL})")
+          export NEW_COMMENT_ID="${comment_url##*issuecomment-}"
+
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            --jq '.[]
+              | select(.user.login == "github-actions[bot]")
+              | select(.body | startswith(env.MARKER))
+              | select((.id | tostring) != env.NEW_COMMENT_ID)
+              | .id' |
+            while read -r id; do
+              gh api --method DELETE "repos/${GITHUB_REPOSITORY}/issues/comments/${id}"
+            done
 
       # ワークスペース直下にはベースブランチ(信頼できる側)を展開する。
       # CLAUDE.md・.claude/ などの設定はここから読み込まれる
